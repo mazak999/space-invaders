@@ -3,11 +3,13 @@ import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '../config/difficultyConfig';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config/gameConfig';
 import { HighScoreStore } from '../storage/HighScoreStore';
 import type { DifficultyName } from '../types/gameTypes';
+import { showLeaderboard } from '../ui/LeaderboardDialog';
 import { THEME_ASSETS } from '../systems/ThemeAssets';
 
 export class MenuScene extends Phaser.Scene {
   private readonly highScoreStore = new HighScoreStore();
   private difficulty: DifficultyName = DEFAULT_DIFFICULTY;
+  private closeLeaderboard?: () => void;
   private highScoreText!: Phaser.GameObjects.Text;
   private difficultyButtons: Array<{
     difficulty: DifficultyName;
@@ -20,6 +22,10 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     const theme = THEME_ASSETS.classic;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.closeLeaderboard?.();
+      this.closeLeaderboard = undefined;
+    });
     this.difficulty = DEFAULT_DIFFICULTY;
     this.difficultyButtons = [];
     this.cameras.main.setBackgroundColor(theme.background);
@@ -79,21 +85,15 @@ export class MenuScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.refreshDifficultyButtons();
-    this.add
-      .text(GAME_WIDTH / 2, 362, 'Each level gets faster and more dangerous.', {
-        fontFamily: 'Arial',
-        fontSize: '18px',
-        color: '#b8c2df',
-      })
-      .setOrigin(0.5);
-
     this.addButton(
-      GAME_WIDTH / 2,
-      430,
-      240,
-      64,
-      'START GAME',
+      351, 420, 230, 64, 'START GAME',
       () => this.scene.start('Game', { difficulty: this.difficulty }),
+    );
+    this.addButton(
+      609, 420, 230, 64, 'TOP SCORES',
+      () => {
+        this.closeLeaderboard = showLeaderboard(this.difficulty);
+      },
     );
   }
 

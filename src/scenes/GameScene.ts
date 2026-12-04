@@ -18,6 +18,7 @@ import { ShieldState } from '../entities/ShieldState';
 import { nextLevel } from '../systems/LevelProgression';
 import { enemyScore, levelClearBonus } from '../systems/Scoring';
 import { THEME_ASSETS } from '../systems/ThemeAssets';
+import { showLeaderboard } from '../ui/LeaderboardDialog';
 import { HighScoreStore } from '../storage/HighScoreStore';
 import type { DifficultyName, EnemyType, ThemeName } from '../types/gameTypes';
 
@@ -735,6 +736,7 @@ export class GameScene extends Phaser.Scene {
         { label: 'MENU', x: 575, callback: () => this.scene.start('Menu') },
       ],
     );
+    this.showRunLeaderboard();
   }
 
   private finishGame(): void {
@@ -752,6 +754,12 @@ export class GameScene extends Phaser.Scene {
         { label: 'MENU', x: 575, callback: () => this.scene.start('Menu') },
       ],
     );
+    this.showRunLeaderboard();
+  }
+
+  private showRunLeaderboard(): void {
+    const close = showLeaderboard(this.difficultyName, this.score);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, close);
   }
 
   private pauseGame(): void {

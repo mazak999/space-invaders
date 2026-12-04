@@ -1,3 +1,4 @@
+import { LeaderboardStore } from '../src/storage/LeaderboardStore';
 import { describe, expect, it } from 'vitest';
 import { HighScoreStore } from '../src/storage/HighScoreStore';
 
@@ -47,5 +48,46 @@ describe('HighScoreStore', () => {
     const fallback = new HighScoreStore(unavailableStorage);
     expect(fallback.get('easy')).toBe(0);
     expect(fallback.saveIfHigher('easy', 100)).toBe(0);
+  });
+});
+
+describe('LeaderboardStore', () => {
+  it('ranks a maximum of ten entries with stable ties and separate difficulty lists', () => {
+    const data = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => { data.set(key, value); },
+    };
+    const store = new LeaderboardStore(storage);
+    for (let score = 1; score <= 10; score++) {
+      expect(store.submit('easy', 'Player ' + score, score)).toBe(true);
+    }
+    expect(store.submit('easy', 'Too late', 1)).toBe(false);
+    expect(store.qualifies('easy', 1)).toBe(false);
+    expect(store.submit('easy', '  Challenger  ', 10)).toBe(true);
+    const reloaded = new LeaderboardStore(storage);
+    expect(reloaded.list('easy')).toHaveLength(10);
+    expect(reloaded.list('easy').slice(0, 2)).toEqual([
+      { name: 'Player 10', score: 10 },
+      { name: 'Challenger', score: 10 },
+    ]);
+    expect(reloaded.list('easy').at(-1)?.score).toBe(2);
+    expect(reloaded.list('medium')).toEqual([]);
+  });
+
+  it('rejects invalid entries and preserves scores in memory when a write fails', () => {
+    const store = new LeaderboardStore({
+      getItem: () => '[{"name":"Existing","score":25},{"name":"","score":-1}]',
+      setItem: () => { throw new Error('Unavailable'); },
+    });
+    expect(store.submit('hard', '  ', 100)).toBe(false);
+    expect(store.submit('hard', 'A'.repeat(25), 100)).toBe(false);
+    expect(store.submit('hard', 'Player', Infinity)).toBe(false);
+    expect(store.submit('hard', 'Player', 0)).toBe(false);
+    expect(store.submit('hard', 'New', 50)).toBe(true);
+    expect(store.list('hard')).toEqual([
+      { name: 'New', score: 50 },
+      { name: 'Existing', score: 25 },
+    ]);
   });
 });
