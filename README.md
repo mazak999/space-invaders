@@ -54,7 +54,7 @@ The game uses browser-local rankings when no API URL is configured.
 
 1. Sign in with the Supabase CLI and create or select a production project.
    Link the project with `supabase link --project-ref <project-ref>` and run
-   `supabase db push`. Keep the database password out of Git.
+   `supabase db push --remote`. Keep the database password out of Git.
 2. Set a random secret of at least 32 bytes as `LEADERBOARD_RATE_SECRET` in the
    production project's Edge Function secrets. The function expects
    `https://mazak999.github.io` by default. Set `LEADERBOARD_ORIGIN` if the

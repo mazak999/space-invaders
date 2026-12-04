@@ -90,7 +90,7 @@ GitHub Actions runs the test suite, builds with `npm run build -- --base=/space-
 ## 12. Implementation milestones
 1. Complete: prototype, touch controls, difficulty settings, and nine waves.
 2. Complete: level 10 boss, victory, and projectile collision fixes.
-3. Complete: named local top-10 score tables and GitHub Pages workflow. Supabase integration requires a provisioned production project and endpoint before enabling shared scores.
+3. Complete: named top-10 score tables, hosted Supabase production database, and GitHub Pages integration.
 4. Pending: iPhone and iPad testing, balancing, alternate theme, polished assets and audio.
 
 ## 13. Out of scope
