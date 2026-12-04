@@ -137,3 +137,7 @@ dist
 .DS_Store
 nodemodules/
 dist/
+# Local Supabase state and function secrets
+supabase/.branches/
+supabase/.temp/
+supabase/functions/.env

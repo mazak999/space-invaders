@@ -1,9 +1,9 @@
 # Space Invaders — Product Requirements and Development Specification
 
-Version 3.1 | Ten-level campaign, final boss, collision fixes, and named local score tables
+Version 3.2 | Ten-level campaign, final boss, and named score tables with Supabase integration
 
 ## 1. Product vision
-Build a modern retro arcade shooter for iPhone and iPad browsers, with ten continuous levels, three difficulty modes, four destructible shields and an optional original brick-toy-inspired theme. The game must be playable over the internet without the developer's Mac being on. No account, backend or purchases are required.
+Build a modern retro arcade shooter for iPhone and iPad browsers, with ten continuous levels, three difficulty modes, four destructible shields and an optional original brick-toy-inspired theme. The game must be playable over the internet without the developer's Mac being on. No player account or purchase is required. Shared scoring uses a Supabase backend.
 
 ## 2. Scope and decisions
 - Phaser 3, TypeScript (strict), Vite, npm, Vitest; public GitHub repository; GitHub Pages static hosting.
@@ -46,7 +46,7 @@ Use 48 px column spacing and 30 px row spacing; center formation starting at y=8
 Boss starts near top center, size approximately 160 × 64; moves horizontally at 100 px/sec (easy), 130 (medium), 160 (hard). Show health bar. Above 50% HP, fire three downward spread shots. At or below 50%, alternate aimed and spread attacks, starting with an aimed shot. Base attack interval 2.8/2.0/1.4 seconds by difficulty, multiplied by 0.75 in second phase. Use difficulty projectile speed. Each player shot removes 1 HP. Boss never descends into danger zone. Defeating boss awards points and triggers victory; no level 11. Player damage rules remain unchanged.
 
 ## 6. Scoring
-Basic 10, advanced 20, armored 40, boss 500. Level clear bonus = 100 × level + 25 × surviving shields. Multiply each award by difficulty multiplier and round to nearest integer. Award once per kill or clear. Maintain separate local high scores for each difficulty; themes share scores. Update the personal best whenever exceeded. Save named leaderboard entries only after a completed or lost run. Each difficulty has its own top 10, ranked by descending score with earlier entries first for ties. A positive score qualifies when there is space or when it beats the tenth score. The player may enter a name of up to 24 characters or close the table without submitting. The main menu opens the list for the selected difficulty. Names and scores stay in the current browser. When storage is unavailable, the list lasts for the current page session.
+Basic 10, advanced 20, armored 40, boss 500. Level clear bonus = 100 × level + 25 × surviving shields. Multiply each award by difficulty multiplier and round to nearest integer. Award once per kill or clear. Maintain separate local high scores for each difficulty; themes share scores. Update the personal best whenever exceeded. Save named leaderboard entries only after a completed or lost run. Each difficulty has its own top 10, ranked by descending score with earlier entries first for ties. A positive score qualifies when there is space or when it beats the tenth score. The player may enter a name of up to 24 characters or close the table without submitting. The main menu opens the list for the selected difficulty. With a configured Supabase endpoint, guest names and scores are public and shared across browsers. Live PostgreSQL records persist across frontend releases. Local development uses a separate database. Without an endpoint, the game uses its browser-local table. Existing local scores remain in their source browser.
 
 ## 7. Screens and state
 MENU: Play, difficulty selector, personal best, Top Scores. READY: 2-second countdown. PLAYING: HUD with score, high score, level, three life indicators, pause, touch controls; boss health bar on level 10. PAUSED: Resume, Quit to menu (confirm). LEVEL_COMPLETE: summary, countdown and Continue. GAME_OVER and VICTORY: show the final result and score table. Qualifying runs can submit a name once. Close the table to use Play Again or Menu. Play Again starts level 1 with three lives and zero score. Backgrounding pauses active gameplay; explicit resume required. Game over takes precedence if player loses final life in same update as wave clear. All timers and inputs cleaned up on scene exit.
@@ -71,10 +71,10 @@ Keep gameplay rules separate from rendering and input. Suggested files:
 - public/assets/{classic,brick,audio}/
 - tests/; README.md; PRD.md
 
-Use Phaser Arcade Physics or consistent custom collision logic, not competing systems. Use delta-time movement and bounded projectile counts. Keep dependencies minimal. Persist personal bests and versioned named score tables per difficulty in localStorage; validate data and fall back to defaults if missing, corrupt or unavailable. Do not persist unfinished runs. No secrets in frontend or repository.
+Use Phaser Arcade Physics or consistent custom collision logic, not competing systems. Use delta-time movement and bounded projectile counts. Keep dependencies minimal. Persist personal bests and the local leaderboard fallback in localStorage; validate data and fall back to defaults if missing, corrupt or unavailable. Do not persist unfinished runs. No secrets in frontend or repository.
 
 ## 10. Internet deployment
-GitHub Actions runs the test suite, builds with `npm run build -- --base=/space-invaders/`, and publishes `dist/` to GitHub Pages on pushes to `main`. The public game is available at https://mazak999.github.io/space-invaders/. No Mac, local network, backend, or paid domain is required. Verify iPhone and iPad access on mobile data during device testing.
+GitHub Actions runs the test suite, builds with `npm run build -- --base=/space-invaders/`, and publishes `dist/` to GitHub Pages on pushes to `main`. The public game is available at https://mazak999.github.io/space-invaders/. The public game runs without a Mac, local network, or paid domain. The shared leaderboard uses a Supabase Edge Function and a dedicated production PostgreSQL project. Verify iPhone and iPad access on mobile data during device testing.
 
 ## 11. Quality and acceptance
 - `npm run build`, `npm run typecheck`, `npm test` succeed; no uncaught runtime errors.
@@ -90,11 +90,11 @@ GitHub Actions runs the test suite, builds with `npm run build -- --base=/space-
 ## 12. Implementation milestones
 1. Complete: prototype, touch controls, difficulty settings, and nine waves.
 2. Complete: level 10 boss, victory, and projectile collision fixes.
-3. Complete: named local top-10 score tables and GitHub Pages workflow.
+3. Complete: named local top-10 score tables and GitHub Pages workflow. Supabase integration requires a provisioned production project and endpoint before enabling shared scores.
 4. Pending: iPhone and iPad testing, balancing, alternate theme, polished assets and audio.
 
 ## 13. Out of scope
-Multiplayer, accounts, cloud saves, online leaderboards, power-ups, extra lives, level selection, native App Store app, offline PWA, monetization and additional levels.
+Multiplayer, accounts, cloud saves, competitive score verification, power-ups, extra lives, level selection, native App Store app, offline PWA, monetization and additional levels.
 
 ## 14. Implementation handoff
 Keep the existing Phaser, TypeScript, and Vite setup. Use automated tests, browser smoke tests and the production build before publishing gameplay changes. Validate touch controls and presentation on iPhone and iPad. Treat numerical balancing values as starting points for device playtesting.

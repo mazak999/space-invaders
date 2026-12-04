@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Build for the project URL
+        env:
+          VITE_LEADERBOARD_URL: ${{ vars.LEADERBOARD_URL }}
         run: npm run build -- --base=/space-invaders/
       - uses: actions/upload-pages-artifact@v3
         with:
