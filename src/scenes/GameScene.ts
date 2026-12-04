@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { TouchControls } from '../controls/TouchControls';
 import { DIFFICULTIES, DEFAULT_DIFFICULTY } from '../config/difficultyConfig';
 import {
-  CORE_LEVEL_COUNT,
+  BOSS,
+  FINAL_LEVEL,
+  GAME_WIDTH,
   FORMATION,
   LEVEL_CLEAR_DELAY_MS,
   PLAYER,
@@ -13,7 +15,7 @@ import {
 import { enemyTypeForPosition, getLevelConfig } from '../config/levelConfig';
 import { PlayerRunState } from '../entities/PlayerRunState';
 import { ShieldState } from '../entities/ShieldState';
-import { nextCoreLevel } from '../systems/LevelProgression';
+import { nextLevel } from '../systems/LevelProgression';
 import { enemyScore, levelClearBonus } from '../systems/Scoring';
 import { THEME_ASSETS } from '../systems/ThemeAssets';
 import { HighScoreStore } from '../storage/HighScoreStore';
@@ -67,6 +69,9 @@ export class GameScene extends Phaser.Scene {
   private highScoreText!: Phaser.GameObjects.Text;
   private levelText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
+  private boss?: Phaser.GameObjects.Rectangle;
+  private bossHealth?: Phaser.GameObjects.Graphics;
+  private bossAimsNext = false;
   private readyText?: Phaser.GameObjects.Text;
 
   private difficultyName = DEFAULT_DIFFICULTY;
@@ -99,6 +104,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.boss = undefined;
+    this.bossHealth = undefined;
     this.score = 0;
     this.level = 1;
     this.runState = new PlayerRunState(PLAYER.lives);
@@ -162,10 +169,18 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    // Arcade Physics runs all overlaps before the scene update. Resolve a
+    // clear here so an incoming hit can still cost the last life in that step.
+    if (this.enemies.countActive(true) === 0) {
+      this.finishLevel();
+      return;
+    }
+
     this.updatePlayer(delta);
     this.updatePlayerFiring(time);
     this.updateEnemyFiring(time);
-    this.updateFormation(delta);
+    if (this.boss) this.updateBoss(delta);
+    else this.updateFormation(delta);
     this.updateInvulnerability(time);
     this.removeOffscreenProjectiles();
   }
@@ -230,11 +245,16 @@ export class GameScene extends Phaser.Scene {
   private refreshHud(): void {
     this.scoreText.setText(`SCORE ${this.score}`);
     this.highScoreText.setText(`HIGH ${this.highScoreStore.get(this.difficultyName)}`);
-    this.levelText.setText(`LEVEL ${this.level}`);
+    this.levelText.setText(this.level === FINAL_LEVEL ? 'LEVEL 10 · BOSS' : `LEVEL ${this.level}`);
     this.livesText.setText(`LIVES ${'♥ '.repeat(this.runState.lives).trim()}`);
   }
 
   private registerCollisions(): void {
+    this.physics.add.overlap(
+      this.playerShots,
+      this.shields,
+      (shotObject, shieldObject) => this.handleShieldHit(shotObject, shieldObject),
+    );
     this.physics.add.overlap(
       this.playerShots,
       this.enemies,
@@ -246,9 +266,9 @@ export class GameScene extends Phaser.Scene {
       (shotObject, shieldObject) => this.handleShieldHit(shotObject, shieldObject),
     );
     this.physics.add.overlap(
-      this.enemyShots,
       this.player,
-      (shotObject) => this.handlePlayerHit(shotObject),
+      this.enemyShots,
+      (_player, shotObject) => this.handlePlayerHit(shotObject),
     );
   }
 
@@ -262,7 +282,8 @@ export class GameScene extends Phaser.Scene {
     this.enemyDirection = 1;
     this.player.setPosition(PLAYER.startX, PLAYER.startY).setAlpha(1).setVisible(true);
     this.createShields();
-    this.createFormation();
+    if (level === FINAL_LEVEL) this.createBoss();
+    else this.createFormation();
     this.touchControls?.clear();
     this.nextPlayerShotAt = this.time.now + PROJECTILE.intervalMs;
     this.nextEnemyShotAt = this.time.now + this.enemyFireIntervalMs;
@@ -332,6 +353,62 @@ export class GameScene extends Phaser.Scene {
     this.initialEnemyCount = this.enemies.countActive(true);
   }
 
+  private createBoss(): void {
+    const boss = this.add
+      .rectangle(GAME_WIDTH / 2, BOSS.startY, BOSS.width, BOSS.height, this.theme.boss)
+      .setStrokeStyle(3, 0xffd6e0)
+      .setDepth(3);
+    boss.setData('enemy', {
+      type: 'boss',
+      column: 0,
+      row: 0,
+      hitPoints: this.difficulty.bossHp,
+    } satisfies EnemyData);
+    this.enemies.add(boss);
+    this.boss = boss;
+    this.bossAimsNext = true;
+    this.bossHealth = this.add.graphics().setDepth(10);
+    this.drawBossHealth(this.difficulty.bossHp);
+  }
+
+  private drawBossHealth(hp: number): void {
+    this.bossHealth?.clear()
+      .fillStyle(0x412437)
+      .fillRect(315, 48, 330, 8)
+      .fillStyle(this.theme.boss)
+      .fillRect(315, 48, 330 * hp / this.difficulty.bossHp, 8);
+  }
+
+  private updateBoss(delta: number): void {
+    const boss = this.boss;
+    if (!boss) return;
+    const margin = 22 + BOSS.width / 2;
+    const nextX = boss.x + this.enemyDirection * this.difficulty.bossSpeed * delta / 1000;
+    boss.x = Phaser.Math.Clamp(nextX, margin, GAME_WIDTH - margin);
+    if (nextX <= margin || nextX >= GAME_WIDTH - margin) this.enemyDirection *= -1;
+  }
+
+  private get bossInSecondPhase(): boolean {
+    const data = this.boss?.getData('enemy') as EnemyData | undefined;
+    return data !== undefined && data.hitPoints <= this.difficulty.bossHp / 2;
+  }
+
+  private fireBossAttack(boss: Phaser.GameObjects.Rectangle): void {
+    const y = boss.y + BOSS.height / 2 + PROJECTILE.height / 2;
+    const speed = this.difficulty.projectileSpeed;
+    const secondPhase = this.bossInSecondPhase;
+    const aimed = secondPhase && this.bossAimsNext;
+    const angles = aimed
+      ? [Math.atan2(this.player.x - boss.x, this.player.y - y)]
+      : [-BOSS.spreadAngle, 0, BOSS.spreadAngle];
+
+    for (const angle of angles) {
+      this.createProjectile(this.enemyShots, boss.x, y, Math.cos(angle) * speed,
+        this.theme.enemyProjectile, Math.sin(angle) * speed);
+    }
+    if (secondPhase) this.bossAimsNext = !this.bossAimsNext;
+  }
+
   private enemyColor(type: EnemyType): number {
     if (type === 'advanced') return this.theme.advancedEnemy;
     if (type === 'armored') return this.theme.armoredEnemy;
@@ -344,6 +421,7 @@ export class GameScene extends Phaser.Scene {
     y: number,
     velocityY: number,
     color: number,
+    velocityX = 0,
   ): void {
     const maxCount =
       group === this.playerShots
@@ -359,7 +437,7 @@ export class GameScene extends Phaser.Scene {
     group.add(projectile);
     const body = projectile.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
-    body.setVelocityY(velocityY);
+    body.setVelocity(velocityX, velocityY);
   }
 
   private updatePlayer(delta: number): void {
@@ -388,6 +466,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private get enemyFireIntervalMs(): number {
+    if (this.boss) {
+      return this.difficulty.bossFireIntervalMs *
+        (this.bossInSecondPhase ? BOSS.secondPhaseIntervalMultiplier : 1);
+    }
     const levelConfig = getLevelConfig(this.level);
     return Math.max(
       ENEMY_SHOT_INTERVAL_MIN_SECONDS,
@@ -397,6 +479,11 @@ export class GameScene extends Phaser.Scene {
 
   private updateEnemyFiring(time: number): void {
     if (time < this.nextEnemyShotAt) return;
+    if (this.boss) {
+      this.fireBossAttack(this.boss);
+      this.nextEnemyShotAt = time + this.enemyFireIntervalMs;
+      return;
+    }
     const bottommostByColumn = new Map<number, Phaser.GameObjects.Rectangle>();
     for (const object of this.enemies.getChildren()) {
       const enemy = object as Phaser.GameObjects.Rectangle;
@@ -477,15 +564,21 @@ export class GameScene extends Phaser.Scene {
     const data = enemy.getData('enemy') as EnemyData;
     data.hitPoints -= 1;
     if (data.hitPoints > 0) {
-      enemy.setFillStyle(0xf8fafc);
+      if (data.type === 'boss') {
+        this.drawBossHealth(data.hitPoints);
+      } else {
+        enemy.setFillStyle(0xf8fafc);
+      }
       enemy.setData('enemy', data);
       return;
     }
 
     enemy.destroy();
     this.addScore(enemyScore(data.type, this.difficulty.scoreMultiplier));
-    if (this.phase === 'playing' && this.enemies.countActive(true) === 0) {
-      this.finishLevel();
+    if (data.type === 'boss') {
+      this.boss = undefined;
+      this.bossHealth?.destroy();
+      this.bossHealth = undefined;
     }
   }
 
@@ -494,6 +587,7 @@ export class GameScene extends Phaser.Scene {
     shieldObject: unknown,
   ): void {
     const shot = this.asRectangle(shotObject);
+    if (this.phase !== 'playing') return;
     const shield = this.asRectangle(shieldObject);
     if (!shot || !shield) return;
     if (!shot.active || !shield.active) return;
@@ -511,6 +605,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handlePlayerHit(shotObject: unknown): void {
+    if (this.phase !== 'playing') return;
     const shot = this.asRectangle(shotObject);
     if (!shot) return;
     if (!shot.active) return;
@@ -567,6 +662,10 @@ export class GameScene extends Phaser.Scene {
     );
     this.pendingLevelBonus = bonus;
     this.addScore(bonus);
+    if (this.level === FINAL_LEVEL) {
+      this.finishCampaign();
+      return;
+    }
     this.phaseCountdownMs = LEVEL_CLEAR_DELAY_MS;
     this.lastCountdownSecond = -1;
     this.showLevelComplete(bonus);
@@ -622,19 +721,15 @@ export class GameScene extends Phaser.Scene {
 
   private continueAfterClear(): void {
     if (this.phase !== 'levelComplete') return;
-    const followingLevel = nextCoreLevel(this.level);
-    if (followingLevel === null) {
-      this.finishCampaign();
-      return;
-    }
-    this.startLevel(followingLevel);
+    const followingLevel = nextLevel(this.level);
+    if (followingLevel !== null) this.startLevel(followingLevel);
   }
 
   private finishCampaign(): void {
     this.phase = 'campaignComplete';
     this.clearOverlay();
     this.showOverlay(
-      `ALL ${CORE_LEVEL_COUNT} WAVES CLEARED!\nThe next milestone adds the level 10 boss.`,
+      `VICTORY! BOSS DEFEATED\nFINAL SCORE ${this.score}`,
       [
         { label: 'PLAY AGAIN', x: 385, callback: () => this.restartRun() },
         { label: 'MENU', x: 575, callback: () => this.scene.start('Menu') },

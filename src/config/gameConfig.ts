@@ -42,6 +42,13 @@ export const PROJECTILE = {
   maxEnemyShots: 20,
 } as const;
 
-export const CORE_LEVEL_COUNT = 9;
+export const FINAL_LEVEL = 10;
+export const BOSS = {
+  width: 160,
+  height: 64,
+  startY: 102,
+  spreadAngle: Math.PI / 12,
+  secondPhaseIntervalMultiplier: 0.75,
+} as const;
 export const LEVEL_CLEAR_DELAY_MS = 3000;
 export const READY_DELAY_MS = 2000;

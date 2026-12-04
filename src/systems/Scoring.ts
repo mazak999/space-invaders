@@ -5,6 +5,7 @@ export function enemyScore(type: EnemyType, multiplier = 1): number {
     basic: 10,
     advanced: 20,
     armored: 40,
+    boss: 500,
   };
   return Math.round(values[type] * multiplier);
 }

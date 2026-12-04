@@ -28,12 +28,13 @@ Choose Easy, Medium, or Hard, then tap **Start Game**.
 6. Tap PAUSE, then RESUME. Use QUIT TO MENU to return to the difficulty picker.
 7. Shoot each formation to clear a level. CONTINUE skips the three-second
    transition countdown; otherwise the next level starts automatically.
-8. Incoming shots damage shields before they can hit the player. A player hit
+8. Shots from either side damage and are absorbed by shields. A player hit
    costs one life; the ship briefly flashes while protected from another hit.
+9. Clear nine waves to reach the level 10 boss. Its attack pattern changes
+   halfway through the fight. Defeat it to win the run.
 
-The local server is available only while it is running and normally only on
-the local Wi-Fi network. Cellular testing requires a hosted URL; deployment
-has not been configured or approved.
+The local server is available only while it is running. For internet play,
+use https://mazak999.github.io/space-invaders/.
 
 ## Run checks and make a production build
 
@@ -43,5 +44,4 @@ npm test
 npm run build
 ```
 
-The production files are written to `dist/`. The current milestone covers
-levels 1–9; the level 10 boss, theme switch/artwork, and hosting are later work.
+The production files are written to `dist/`.

@@ -12,7 +12,7 @@ Build a modern retro arcade shooter for iPhone and iPad browsers, with ten conti
 - Classic modern pixel-art and original brick-toy themes. No LEGO logos or copied assets. Theme and difficulty selected before a run and locked during it. Default theme: Classic; default difficulty: Medium.
 
 ## 3. Core mechanics
-Use a logical 960 × 540 canvas, scaled to fit without stretching. Reserve y=0–48 for HUD, y=460–540 for controls. Player starts at (480, 435), size 42 × 24, moves horizontally at 320 logical pixels/sec, clamped to playfield. Four shields centered at x=192,384,576,768 and y=365, size 76 × 36. Each shield starts with 100 HP; each hostile projectile removes 25 HP; display four damage stages and remove at zero. Friendly shots pass through shields. Shields fully reset each level.
+Use a logical 960 × 540 canvas, scaled to fit without stretching. Reserve y=0–48 for HUD, y=460–540 for controls. Player starts at (480, 435), size 42 × 24, moves horizontally at 320 logical pixels/sec, clamped to playfield. Four shields centered at x=192,384,576,768 and y=365, size 76 × 36. Each shield starts with 100 HP; each projectile removes 25 HP; display four damage stages and remove at zero. Shields absorb both friendly and hostile shots. Shields fully reset each level.
 
 Left/right/fire buttons support independent simultaneous touches. Holding fire shoots every 250 ms, upward at 480 px/sec. Opposite directions cancel. Release/cancel clears the corresponding input; pause/background/orientation changes clear all input. Controls at least 44 CSS pixels wide/high and respect safe areas.
 

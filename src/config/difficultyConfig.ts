@@ -8,6 +8,8 @@ export interface DifficultyConfig {
   projectileSpeed: number;
   scoreMultiplier: number;
   bossHp: number;
+  bossSpeed: number;
+  bossFireIntervalMs: number;
 }
 
 export const DIFFICULTIES: Record<DifficultyName, DifficultyConfig> = {
@@ -19,6 +21,8 @@ export const DIFFICULTIES: Record<DifficultyName, DifficultyConfig> = {
     projectileSpeed: 150,
     scoreMultiplier: 1,
     bossHp: 30,
+    bossSpeed: 100,
+    bossFireIntervalMs: 2800,
   },
   medium: {
     columns: 10,
@@ -28,6 +32,8 @@ export const DIFFICULTIES: Record<DifficultyName, DifficultyConfig> = {
     projectileSpeed: 190,
     scoreMultiplier: 1.25,
     bossHp: 45,
+    bossSpeed: 130,
+    bossFireIntervalMs: 2000,
   },
   hard: {
     columns: 10,
@@ -37,6 +43,8 @@ export const DIFFICULTIES: Record<DifficultyName, DifficultyConfig> = {
     projectileSpeed: 240,
     scoreMultiplier: 1.5,
     bossHp: 60,
+    bossSpeed: 160,
+    bossFireIntervalMs: 1400,
   },
 };
 

@@ -4,7 +4,7 @@ import { enemyTypeForPosition, getLevelConfig } from '../src/config/levelConfig'
 import { ShieldState } from '../src/entities/ShieldState';
 import { PlayerRunState } from '../src/entities/PlayerRunState';
 import { enemyScore, levelClearBonus } from '../src/systems/Scoring';
-import { nextCoreLevel } from '../src/systems/LevelProgression';
+import { nextLevel } from '../src/systems/LevelProgression';
 
 describe('enemyScore', () => {
   it('applies difficulty multipliers and rounds enemy points', () => {
@@ -35,10 +35,12 @@ describe('difficulty and level setup', () => {
     expect(enemyTypeForPosition(8, 1, 0, 'easy')).toBe('advanced');
   });
 
-  it('advances through all nine core levels and stops before the boss milestone', () => {
-    expect(nextCoreLevel(1)).toBe(2);
-    expect(nextCoreLevel(8)).toBe(9);
-    expect(nextCoreLevel(9)).toBeNull();
+  it('advances from the nine waves to the final boss and stops after level ten', () => {
+    expect(nextLevel(1)).toBe(2);
+    expect(nextLevel(8)).toBe(9);
+    expect(nextLevel(9)).toBe(10);
+    expect(nextLevel(10)).toBeNull();
+    expect(enemyScore('boss', 1.5)).toBe(750);
   });
 });
 
