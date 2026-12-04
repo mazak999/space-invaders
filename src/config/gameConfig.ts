@@ -9,23 +9,39 @@ export const PLAYER = {
   width: 42,
   height: 24,
   speed: 320,
+  lives: 3,
+  invulnerabilityMs: 1500,
 } as const;
 
 export const FORMATION = {
-  columns: 6,
-  rows: 2,
   columnSpacing: 48,
   rowSpacing: 30,
   startY: 85,
-  baseSpeed: 60,
   speedIncrease: 0.75,
   descent: 16,
   dangerY: 410,
 } as const;
 
+export const SHIELD_LAYOUT = {
+  count: 4,
+  firstX: 192,
+  spacing: 192,
+  y: 365,
+  width: 76,
+  height: 36,
+  hp: 100,
+  damagePerHit: 25,
+} as const;
+
 export const PROJECTILE = {
   width: 4,
   height: 16,
-  speed: 480,
+  playerSpeed: 480,
   intervalMs: 250,
+  maxPlayerShots: 20,
+  maxEnemyShots: 20,
 } as const;
+
+export const CORE_LEVEL_COUNT = 9;
+export const LEVEL_CLEAR_DELAY_MS = 3000;
+export const READY_DELAY_MS = 2000;

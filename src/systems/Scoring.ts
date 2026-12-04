@@ -1,10 +1,18 @@
-export type EnemyType = 'basic' | 'advanced' | 'armored';
+import type { EnemyType } from '../types/gameTypes';
 
-export function enemyScore(type: EnemyType): number {
+export function enemyScore(type: EnemyType, multiplier = 1): number {
   const values: Record<EnemyType, number> = {
     basic: 10,
     advanced: 20,
     armored: 40,
   };
-  return values[type];
+  return Math.round(values[type] * multiplier);
+}
+
+export function levelClearBonus(
+  level: number,
+  survivingShields: number,
+  multiplier = 1,
+): number {
+  return Math.round((100 * level + 25 * survivingShields) * multiplier);
 }
